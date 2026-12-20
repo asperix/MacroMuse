@@ -1,4 +1,5 @@
 # MacroMuse
+<<<<<<< HEAD
 
 A keyboard & mouse macro program for **Fedora Linux** and **KDE Plasma** (works
 on both Wayland and X11), written in Rust.
@@ -308,3 +309,6 @@ src/
 ├── paths.rs     ~/.MacroMuse locations
 └── tray.rs      Plasma system tray (ksni)
 ```
+=======
+A Macro program made specifically for Fedora with Kde Plasma on wayland.
+>>>>>>> d50c3cb3d7ce02f01c756f58614ec8d73c830652
