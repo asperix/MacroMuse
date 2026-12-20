@@ -1,0 +1,11 @@
+# MacroMuse macro file
+# Example: double click with a short delay
+delay 100
+mouse_down 0x110
+delay 50
+mouse_up 0x110
+delay 100
+mouse_down 0x110
+delay 50
+mouse_up 0x110
+# min_press 20 (optional: minimum press duration in ms — see README)

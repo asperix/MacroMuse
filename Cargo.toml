@@ -1,0 +1,34 @@
+[package]
+name = "macromuse"
+version = "1.3.7"
+edition = "2021"
+build = "build.rs"
+description = "Keyboard & mouse macro program for Fedora Linux / KDE Plasma"
+license = "MIT"
+
+[dependencies]
+egui = "=0.28.1"
+eframe = { version = "=0.28.1", default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "glow",
+    "wayland",
+    "x11",
+] }
+# dlopen-based wayland client: avoids a hard link-time dependency on libwayland
+winit = { version = "0.29", features = ["wayland-dlopen"] }
+evdev = "0.12.2"
+ksni = "=0.2.2"
+dirs = "5.0.1"
+libc = "0.2"
+
+[profile.dev]
+# Keep debug builds light on RAM/disk: full debug info for 450 dependencies
+# can exhaust memory on smaller machines and freeze the desktop.
+debug = 1
+codegen-units = 16
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+codegen-units = 16

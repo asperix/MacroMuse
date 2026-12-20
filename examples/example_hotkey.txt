@@ -1,0 +1,9 @@
+# MacroMuse hotkey file
+kind keyboard
+trigger 0x42
+macro example_macro.txt
+active true
+repeat false
+use_delay true
+repeat_delay 100
+on_release false

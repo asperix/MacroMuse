@@ -1,0 +1,2 @@
+# Allow members of the "input" group to use uinput (virtual input devices)
+KERNEL=="uinput", MODE="0660", GROUP="input"
