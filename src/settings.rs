@@ -80,7 +80,11 @@ pub fn autostart_file() -> PathBuf {
 }
 
 /// Enable or disable login autostart by creating/removing the desktop entry.
-pub fn set_autostart(enable: bool) -> std::io::Result<()> {
+/// With `launch_hidden` the entry launches with `--tray`, telling the app
+/// this is an autostart launch that may start hidden in the tray. Entries
+/// created by the application menu or a desktop link carry no flag, so they
+/// always open the window.
+pub fn set_autostart(enable: bool, launch_hidden: bool) -> std::io::Result<()> {
     let path = autostart_file();
     if !enable {
         if path.exists() {
@@ -95,12 +99,31 @@ pub fn set_autostart(enable: bool) -> std::io::Result<()> {
     let exe = std::env::current_exe()
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or_else(|_| "macromuse".to_string());
+    let hidden_flag = if launch_hidden { " --tray" } else { "" };
     let entry = format!(
-        "[Desktop Entry]\nType=Application\nName=MacroMuse\nComment=Keyboard & mouse macros\nExec={exe}\nTerminal=false\nX-GNOME-Autostart-enabled=true\nCategories=Utility;\n"
+        "[Desktop Entry]\nType=Application\nName=MacroMuse\nComment=Keyboard & mouse macros\nExec={exe}{hidden_flag}\nTerminal=false\nX-GNOME-Autostart-enabled=true\nCategories=Utility;\n"
     );
     crate::paths::fs_write_atomic(&path, &entry)?;
     crate::log_info!("autostart entry written to {}", path.display());
     Ok(())
+}
+
+/// Bring an existing autostart entry in line with the launch_hidden setting:
+/// entries written before v1.4.1 had no --tray marker, so after an update
+/// the app would no longer start hidden at login. Safe to call every start.
+pub fn sync_autostart_flag(launch_hidden: bool) {
+    if !autostart_enabled() {
+        return;
+    }
+    let has_flag = std::fs::read_to_string(autostart_file())
+        .map(|c| c.contains("--tray"))
+        .unwrap_or(false);
+    if has_flag != launch_hidden {
+        match set_autostart(true, launch_hidden) {
+            Ok(()) => crate::log_info!("autostart entry updated for launch_hidden={launch_hidden}"),
+            Err(e) => crate::log_warn!("could not update autostart entry: {e}"),
+        }
+    }
 }
 
 /// True if the autostart desktop entry currently exists.

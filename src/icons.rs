@@ -1,13 +1,12 @@
-//! Embedded application icons + XDG desktop integration.
+//! Embedded application icons.
 //!
 //! Both icons are compiled into the binary (include_bytes!) so the tray and
 //! window look right no matter where the binary runs from — cargo run, the
 //! installed ~/.local/bin copy, or the autostart entry.
 //!
-//! For the KDE application menu, the taskbar and desktop shortcuts the icons
-//! are additionally installed to ~/.local/share/icons/hicolor/... and two
-//! .desktop entries are written (menu + ~/Desktop shortcut). That is done by
-//! [`integrate`], which runs once at startup and is fully idempotent.
+//! Desktop integration (application-menu entry, icon theme files) is done by
+//! install.sh — deliberately NOT by the app: launching a program must never
+//! scatter files onto the desktop or into config directories uninvited.
 
 use std::io::Cursor;
 use std::sync::OnceLock;
@@ -96,113 +95,4 @@ pub fn tray_pixmap() -> Vec<ksni::Icon> {
             }]
         }
     }
-}
-
-/// The desktop entry body shared by the menu entry and the desktop shortcut.
-fn desktop_entry(exe: &str) -> String {
-    format!(
-        "[Desktop Entry]\n\
-         Type=Application\n\
-         Name=MacroMuse\n\
-         GenericName=Macro program\n\
-         Comment=Keyboard & mouse macros\n\
-         Exec={exe}\n\
-         TryExec={exe}\n\
-         Icon=macromuse\n\
-         Terminal=false\n\
-         Categories=Utility;Accessibility;\n\
-         StartupWMClass=macromuse\n"
-    )
-}
-
-/// The path the desktop entries should launch. Prefer the installed binary
-/// (stable across `cargo clean`); fall back to wherever we are running from.
-fn preferred_exe() -> String {
-    let installed = dirs::home_dir()
-        .map(|h| h.join(".local/bin/macromuse"))
-        .filter(|p| p.exists());
-    match installed {
-        Some(p) => p.to_string_lossy().to_string(),
-        None => std::env::current_exe()
-            .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or_else(|_| "macromuse".to_string()),
-    }
-}
-
-/// Write `content` to `path` only if it changed; returns whether it wrote.
-fn write_if_changed(path: &std::path::Path, content: &[u8]) -> std::io::Result<bool> {
-    if std::fs::read(path).ok().as_deref() == Some(content) {
-        return Ok(false);
-    }
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    std::fs::write(path, content)?;
-    Ok(true)
-}
-
-/// Install icons + .desktop entries into the user's XDG directories so the
-/// application menu finds MacroMuse and the taskbar shows the real icon.
-/// Called once at startup; silent no-op when everything is already current.
-pub fn integrate() {
-    let changed = match integrate_inner() {
-        Ok(n) => n,
-        Err(e) => {
-            crate::log_warn!("desktop integration incomplete: {e}");
-            return;
-        }
-    };
-    if changed {
-        // Speed up menu/icon discovery; harmless if it is not installed.
-        let _ = std::process::Command::new("kbuildsycoca6")
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status();
-        crate::log_info!("desktop integration updated (menu entry, icons, shortcut)");
-    }
-}
-
-fn integrate_inner() -> Result<bool, String> {
-    let home = dirs::home_dir().ok_or("no home directory")?;
-    let exe = preferred_exe();
-    let entry = desktop_entry(&exe);
-
-    let mut changed = false;
-
-    // Icons into the user icon theme (app icon at 256, tray icon at 64).
-    let icon_paths = [
-        (home.join(".local/share/icons/hicolor/256x256/apps/macromuse.png"), APP_ICON_PNG),
-        (home.join(".local/share/icons/hicolor/64x64/apps/macromuse.png"), TRAY_ICON_PNG),
-    ];
-    for (path, bytes) in icon_paths {
-        match write_if_changed(&path, bytes) {
-            Ok(wrote) => changed |= wrote,
-            Err(e) => return Err(format!("could not write {}: {e}", path.display())),
-        }
-    }
-
-    // Application menu entry (what the taskbar app-menu search finds).
-    let menu = home.join(".local/share/applications/macromuse.desktop");
-    match write_if_changed(&menu, entry.as_bytes()) {
-        Ok(wrote) => changed |= wrote,
-        Err(e) => return Err(format!("could not write {}: {e}", menu.display())),
-    }
-
-    // Desktop shortcut (only when a Desktop folder actually exists).
-    let desktop_dir = home.join("Desktop");
-    if desktop_dir.is_dir() {
-        let shortcut = desktop_dir.join("macromuse.desktop");
-        match write_if_changed(&shortcut, entry.as_bytes()) {
-            Ok(wrote) => changed |= wrote,
-            Err(e) => return Err(format!("could not write {}: {e}", shortcut.display())),
-        }
-        // Plasma only launches .desktop files on the desktop when they are
-        // executable; the trust prompt on first click is KDE's own policy.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(&shortcut, std::fs::Permissions::from_mode(0o755));
-        }
-    }
-    Ok(changed)
 }

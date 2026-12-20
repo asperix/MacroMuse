@@ -230,6 +230,8 @@ fn help_text() -> String {
         "MacroMuse v{} — keyboard & mouse macros\n\n\
          Usage: macromuse [OPTIONS]\n\n\
          (no options)    start MacroMuse (or show the window of the running one)\n\
+         --tray          used by the login autostart entry: honor the\n\
+                         launch-hidden-to-tray setting\n\
          --version, -V   print version + build stamp and exit\n\
          --debug         verbose logging to ~/.MacroMuse/Logs\n\
          --autotest S    run automated scenario S (closetray | quit) and exit\n\
@@ -444,6 +446,10 @@ fn main() {
     // ---- command line ---------------------------------------------------
     let mut debug = false;
     let mut autotest: Option<String> = None;
+    // Set only by the login autostart entry: "this launch may stay hidden".
+    // Launching from the application menu or a desktop link passes no flag,
+    // so the window opens every time — even with launch_hidden enabled.
+    let mut autostart_launch = false;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -452,6 +458,7 @@ fn main() {
                 return;
             }
             "--debug" => debug = true,
+            "--tray" => autostart_launch = true,
             "--autotest" => match args.next() {
                 Some(s) => autotest = Some(s),
                 None => {
@@ -474,10 +481,6 @@ fn main() {
     // Data directories must exist before anything else uses them.
     paths::ensure_dirs();
     logging::init();
-
-    // Menu entry, taskbar/desktop icons and the desktop shortcut: keep the
-    // user's XDG directories current (idempotent, silent when unchanged).
-    icons::integrate();
 
     // KWin helper scripts (taskbar hiding on Plasma) — must exist long
     // before the user presses the close button.
@@ -527,6 +530,12 @@ fn main() {
     if debug {
         settings.debug = true;
     }
+    // Keep an existing autostart entry in step with launch_hidden (entries
+    // from older versions lack the --tray marker the session loop now
+    // expects for a hidden start). NOTE: intentionally the ONLY desktop-
+    // related thing the app writes — menu entries/icons come from install.sh,
+    // never from launching the program.
+    settings::sync_autostart_flag(settings.launch_hidden);
     // The settings.txt debug flag must reach the LOGGER too — before this,
     // only the --debug CLI flag enabled DEBUG-level lines, so a user with
     // debug=true in settings.txt silently lost every close/restore trace.
@@ -688,9 +697,10 @@ fn main() {
     let mut session = 0usize;
     loop {
         session += 1;
-        // "Launch hidden to tray": the very first session starts with NO
-        // window at all — only the tray icon — until the user opens it.
-        if session == 1 && settings.launch_hidden {
+        // "Launch hidden to tray": only an autostart launch may start
+        // windowless, and only when the setting asks for it. A launch from
+        // the application menu or a desktop link always opens the window.
+        if session == 1 && autostart_launch && settings.launch_hidden {
             log_info!("launching hidden to tray (no window until you open it)");
             match flags.wait_hidden(Duration::from_millis(250)) {
                 gui::HiddenWake::Show => {

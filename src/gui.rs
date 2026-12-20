@@ -2061,7 +2061,7 @@ impl MuseApp {
                     .changed()
                 {
                     self.settings.run_on_startup = auto;
-                    match settings::set_autostart(auto) {
+                    match settings::set_autostart(auto, self.settings.launch_hidden) {
                         Ok(_) => {
                             // Reflect what actually happened on disk.
                             self.settings.run_on_startup = settings::autostart_enabled();

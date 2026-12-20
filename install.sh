@@ -54,6 +54,30 @@ mkdir -p "$HOME/.local/bin"
 rm -f "$HOME/.local/bin/macromuse"
 cp target/release/macromuse "$HOME/.local/bin/macromuse"
 
+echo "==> Installing icons and the application menu entry..."
+ICON_DIR="$HOME/.local/share/icons/hicolor"
+mkdir -p "$ICON_DIR/256x256/apps" "$ICON_DIR/64x64/apps" "$HOME/.local/share/applications"
+cp icons/macromuse-app-icon.png  "$ICON_DIR/256x256/apps/macromuse.png"
+cp icons/macromuse-tray-icon.png "$ICON_DIR/64x64/apps/macromuse.png"
+# Application menu entry — what the taskbar app-menu search finds. Deliberately
+# NO ~/Desktop shortcut: create one yourself from the menu if you want it
+# (right-click the entry → "Add to Desktop"), or drag it from the menu.
+cat > "$HOME/.local/share/applications/macromuse.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=MacroMuse
+GenericName=Macro program
+Comment=Keyboard & mouse macros
+Exec=$HOME/.local/bin/macromuse
+TryExec=$HOME/.local/bin/macromuse
+Icon=macromuse
+Terminal=false
+Categories=Utility;Accessibility;
+StartupWMClass=macromuse
+EOF
+# Refresh KDE's menu/icon cache so the entry shows up immediately (best effort).
+command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 >/dev/null 2>&1 || true
+
 echo "==> Installed binary self-reports:"
 "$HOME/.local/bin/macromuse" --version
 
