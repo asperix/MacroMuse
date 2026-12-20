@@ -310,4 +310,5 @@ src/
 ```
 =======
 A Macro program made specifically for Fedora with Kde Plasma on wayland.
+Everything except these two paragraphs was written by glm-5.3-flash.
 >>>>>>> d50c3cb3d7ce02f01c756f58614ec8d73c830652
