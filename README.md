@@ -9,8 +9,6 @@ mouse click registers in *any* program, including games, exactly like real
 hardware input. Hotkeys are captured by reading your physical devices directly
 (`/dev/input`), so they work system-wide, in any focused window.
 
-![layout] left slide-out menu → **Macros · Hotkeys · Settings**
-
 ---
 
 ## Features
