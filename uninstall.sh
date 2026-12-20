@@ -17,6 +17,14 @@ rm -f "$HOME/.local/bin/macromuse"
 echo "==> Removing the autostart entry (if any)..."
 rm -f "$HOME/.config/autostart/macromuse.desktop"
 
+echo "==> Removing the menu entry, desktop shortcut and icons..."
+rm -f "$HOME/.local/share/applications/macromuse.desktop"
+rm -f "$HOME/Desktop/macromuse.desktop"
+rm -f "$HOME/.local/share/icons/hicolor/256x256/apps/macromuse.png"
+rm -f "$HOME/.local/share/icons/hicolor/64x64/apps/macromuse.png"
+# Pick up the removals in the application menu (best effort).
+command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 >/dev/null 2>&1 || true
+
 if [ "${1:-}" = "--full" ]; then
     echo ""
     echo "You used --full: also deleting your data and settings."

@@ -23,6 +23,7 @@
 
 mod engine;
 mod gui;
+mod icons;
 mod kwin;
 mod logging;
 mod model;
@@ -358,6 +359,11 @@ fn run_window_once(
     // MM_TEST_APP_ID worked). MM_TEST_APP_ID still overrides for tests.
     let app_id = std::env::var("MM_TEST_APP_ID").unwrap_or_else(|_| "macromuse".into());
     vb = vb.with_app_id(app_id);
+    // The program icon (title bar on X11, fallback on Wayland where the
+    // taskbar/menu icon comes from the installed desktop entry instead).
+    if let Some(icon) = crate::icons::app_icon_egui() {
+        vb = vb.with_icon(icon);
+    }
     // Snapshot-free by design: the window is never destroyed while the
     // process lives (see gui::on_close_requested + kwin.rs), so there is no
     // zombie to clean up and no connection to shut down.
@@ -468,6 +474,10 @@ fn main() {
     // Data directories must exist before anything else uses them.
     paths::ensure_dirs();
     logging::init();
+
+    // Menu entry, taskbar/desktop icons and the desktop shortcut: keep the
+    // user's XDG directories current (idempotent, silent when unchanged).
+    icons::integrate();
 
     // KWin helper scripts (taskbar hiding on Plasma) — must exist long
     // before the user presses the close button.

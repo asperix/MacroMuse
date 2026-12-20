@@ -30,44 +30,17 @@ impl ksni::Tray for MuseTray {
     }
 
     fn icon_name(&self) -> String {
-        // Breeze (Plasma) icon; the pixmap below is the fallback.
-        "input-keyboard".into()
+        // Resolves once the app icon is installed to the user's hicolor
+        // theme (icons::integrate); the pixmap below is the always-works
+        // fallback, so the custom icon shows even uninstalled.
+        "macromuse".into()
     }
 
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
-        // Draw a simple 24x24 ARGB icon ourselves so the tray entry always
-        // has something to show, even if the icon theme lacks the name above.
-        let size = 24usize;
-        let mut data = vec![0u8; size * size * 4]; // ARGB32, network byte order
-        let put = |data: &mut [u8], x: usize, y: usize, argb: [u8; 4]| {
-            let o = (y * size + x) * 4;
-            data[o..o + 4].copy_from_slice(&argb);
-        };
-        for y in 0..size {
-            for x in 0..size {
-                // Rounded dark-indigo square background.
-                let corner = (x < 3 || x > 20) && (y < 3 || y > 20);
-                let edge_x = x < 2 || x > 21;
-                let edge_y = y < 2 || y > 21;
-                if !(corner && (edge_x || edge_y)) {
-                    put(&mut data, x, y, [255, 52, 63, 110]); // opaque #343F6E
-                }
-            }
-        }
-        // Three white "action bars" of different heights, like a step sequence.
-        let bars = [(5usize, 14usize), (10, 8), (15, 18)]; // (x, top y)
-        for (bx, top) in bars {
-            for y in top..21 {
-                for x in bx..bx + 4 {
-                    put(&mut data, x, y, [255, 245, 245, 245]);
-                }
-            }
-        }
-        vec![ksni::Icon {
-            width: size as i32,
-            height: size as i32,
-            data,
-        }]
+        // The bundled 64px tray icon, converted to the ARGB32 pixmap SNI
+        // expects. Embedded in the binary, so it shows even before the
+        // icon files are installed to the icon theme.
+        crate::icons::tray_pixmap()
     }
 
     fn title(&self) -> String {
@@ -76,8 +49,8 @@ impl ksni::Tray for MuseTray {
 
     fn tool_tip(&self) -> ksni::ToolTip {
         ksni::ToolTip {
-            icon_name: "input-keyboard".into(),
-            icon_pixmap: vec![],
+            icon_name: "macromuse".into(),
+            icon_pixmap: crate::icons::tray_pixmap(),
             title: format!("MacroMuse v{}", crate::version::semver()),
             description: format!(
                 "Keyboard & mouse macros\nbuild {}",
