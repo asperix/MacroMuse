@@ -1,5 +1,4 @@
 # MacroMuse
-<<<<<<< HEAD
 
 A keyboard & mouse macro program for **Fedora Linux** and **KDE Plasma** (works
 on both Wayland and X11), written in Rust.
